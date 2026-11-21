@@ -1,0 +1,445 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { guides, problem, topics, type Blank, type Topic } from "./problems";
+import "./style.css";
+
+const key = "math-patch-v1";
+type Mode = Topic | "Mixed";
+type Session = {
+  mode: Mode;
+  round: number;
+  step: number;
+  solved: boolean;
+  answers: string[];
+  counts: Record<Topic, number>;
+};
+const initial: Session = {
+  mode: "Mixed",
+  round: 0,
+  step: 0,
+  solved: false,
+  answers: [],
+  counts: { Distributive: 0, Commutative: 0, Associative: 0, Identity: 0 },
+};
+const natural = (n: unknown) =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+function restore(): Session {
+  try {
+    const s = JSON.parse(localStorage.getItem(key) || "null");
+    if (
+      s &&
+      [...topics, "Mixed"].includes(s.mode) &&
+      natural(s.round) &&
+      natural(s.step) &&
+      s.step <= 5 &&
+      typeof s.solved === "boolean" &&
+      Array.isArray(s.answers) &&
+      s.answers.every((a: unknown) => typeof a === "string") &&
+      topics.every((t) => natural(s.counts?.[t]))
+    )
+      return s;
+  } catch {
+    /* Storage may be unavailable in private browsing. */
+  }
+  return initial;
+}
+const mixed: Topic[] = [
+  "Distributive",
+  "Distributive",
+  "Commutative",
+  "Associative",
+  "Identity",
+];
+type Page = "practice" | "guide" | "progress";
+function pageFromHash(): Page {
+  const hash = location.hash.slice(1);
+  return hash === "guide" || hash === "progress" ? hash : "practice";
+}
+function Icon({ name }: { name: "bulb" | "check" | "book" | "flag" }) {
+  const paths = {
+    bulb: "M9 18h6m-5 3h4M8 14a7 7 0 1 1 8 0c-1 .8-1 2-1 2H9s0-1.2-1-2Z",
+    check: "m5 12 4 4L19 6",
+    book: "M3 5c4-1 6-1 9 1 3-2 5-2 9-1v14c-4-1-6-1-9 1-3-2-5-2-9-1Zm9 1v14",
+    flag: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
+  };
+  return (
+    <svg
+      className="ico"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+function ArrayModel({ parts }: { parts: [number, number, number] }) {
+  const [width, first, second] = parts;
+  return (
+    <div
+      className="model"
+      role="img"
+      aria-label={
+        first +
+        " green rows and " +
+        second +
+        " gold rows, each with " +
+        width +
+        " dots"
+      }
+    >
+      <div className="array">
+        {[first, second].map((rows, i) => (
+          <div className="part" key={i}>
+            <div
+              className="dots"
+              style={{ "--n": width } as React.CSSProperties}
+            >
+              {Array.from({ length: rows * width }, (_, j) => (
+                <i className="dot" key={j} />
+              ))}
+            </div>
+            <span className="bracket" />
+            <span className="label">
+              {width} × {i === 0 ? first : "?"}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function App() {
+  const [page, setPage] = useState(pageFromHash);
+  const [s, set] = useState(restore);
+  const [message, say] = useState("");
+  const [hint, showHint] = useState(false);
+  const [storageIssue, setStorageIssue] = useState(false);
+  useEffect(() => {
+    const change = () => {
+      setPage(pageFromHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(s));
+    } catch {
+      setStorageIssue(true);
+    }
+  }, [s]);
+  const topic = s.mode === "Mixed" ? mixed[s.step % 5] : s.mode;
+  const q = problem(topic, s.round, s.step);
+  const blanks = q.lines
+    .flat()
+    .filter((item): item is Blank => typeof item !== "string");
+  const identification =
+    s.mode === "Mixed" && s.step === 4 && s.round % 2 === 1;
+  const completed = Math.min(5, s.step + Number(s.solved));
+  const total = topics.reduce((n, t) => n + s.counts[t], 0);
+  function clear() {
+    say("");
+    showHint(false);
+  }
+  function start(mode: Mode) {
+    set({
+      ...s,
+      round: s.round + 1,
+      mode,
+      step: 0,
+      solved: false,
+      answers: [],
+    });
+    clear();
+    location.hash = "practice";
+    window.scrollTo(0, 0);
+  }
+  function next() {
+    set({ ...s, step: s.step + 1, solved: false, answers: [] });
+    clear();
+  }
+  function credit() {
+    set({
+      ...s,
+      solved: true,
+      counts: { ...s.counts, [topic]: s.counts[topic] + 1 },
+    });
+    clear();
+  }
+  function check(e: React.FormEvent) {
+    e.preventDefault();
+    if (s.solved) {
+      next();
+      return;
+    }
+    const index = blanks.findIndex(
+      (blank, i) =>
+        !s.answers[i]?.length || Number(s.answers[i]) !== blank.answer,
+    );
+    if (index < 0) {
+      credit();
+      return;
+    }
+    const missing = !s.answers[index]?.length;
+    say(
+      missing
+        ? "Fill in this blank to keep going."
+        : "Try this blank again. " + q.hint,
+    );
+    document.getElementById("blank-" + index)?.focus();
+  }
+  const titles = {
+    practice: "Practice studio",
+    guide: "Property guide",
+    progress: "My progress",
+  };
+  let fieldIndex = 0;
+  return (
+    <>
+      <header>
+        <div className="top">
+          <a className="brand" href="#practice">
+            <span className="mark" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            Math Patch
+          </a>
+          <nav aria-label="Main navigation">
+            {(["practice", "guide", "progress"] as Page[]).map((p, i) => (
+              <a
+                key={p}
+                href={"#" + p}
+                aria-current={page === p ? "page" : undefined}
+              >
+                {["Practice", "Property guide", "My progress"][i]}
+              </a>
+            ))}
+          </nav>
+          <span className="grade">Grade 3</span>
+        </div>
+      </header>
+      <main>
+        <section className="banner">
+          <div>
+            <div className="eyebrow">
+              <span className="shortline" />
+              MATH WORKSHOP
+            </div>
+            <h1>{titles[page]}</h1>
+            <p>
+              {page === "practice"
+                ? "Explore math properties, one problem at a time."
+                : page === "guide"
+                  ? "Pick a property to read about and practice."
+                  : "See the problems you’ve solved on this device."}
+            </p>
+          </div>
+          <img src="/blocks.svg" alt="" className="art" />
+        </section>
+        {storageIssue && (
+          <p role="status">
+            Progress can only be kept while this page is open.
+          </p>
+        )}
+        {page === "practice" &&
+          (s.step === 5 ? (
+            <section className="card summary">
+              <Icon name="flag" />
+              <h2>Round complete!</h2>
+              <p>You solved all five problems.</p>
+              <button className="primary" onClick={() => start(s.mode)}>
+                Play another round
+              </button>
+            </section>
+          ) : (
+            <div className="layout">
+              <section className="card problem">
+                <div className="meta">
+                  <span className="pill">
+                    {identification ? "Name the property" : topic + " property"}
+                  </span>
+                  <span className="count">Problem {s.step + 1} of 5</span>
+                </div>
+                <h2>{identification ? "Which property is this?" : q.title}</h2>
+                <p className="sub">
+                  {identification
+                    ? "Choose the property that explains this equation."
+                    : q.intro}
+                </p>
+                {q.array ? (
+                  <ArrayModel parts={q.array} />
+                ) : (
+                  <div className="model bigmath">
+                    {identification ? "8 + 0 = 8" : q.model}
+                  </div>
+                )}
+                <form onSubmit={check}>
+                  {identification ? (
+                    <div className="choices">
+                      {topics.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          disabled={s.solved}
+                          onClick={() =>
+                            t === topic
+                              ? credit()
+                              : say("Think about what adding zero does.")
+                          }
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <p className="question">Fill in the missing numbers</p>
+                      {q.lines.map((line, i) => (
+                        <div className="eq" key={i}>
+                          {line.map((item, j) => {
+                            if (typeof item === "string")
+                              return <span key={j}>{item}</span>;
+                            const n = fieldIndex++;
+                            return (
+                              <input
+                                className="blank"
+                                key={j}
+                                id={"blank-" + n}
+                                aria-label={item.label}
+                                placeholder="?"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                pattern="[0-9]*"
+                                maxLength={3}
+                                readOnly={s.solved}
+                                value={s.answers[n] || ""}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  if (!/^\d*$/.test(value)) return;
+                                  const answers = [...s.answers];
+                                  while (answers.length <= n) answers.push("");
+                                  answers[n] = value;
+                                  set({ ...s, answers });
+                                  say("");
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  <div className="feedback" aria-live="polite">
+                    {s.solved
+                      ? "That’s right! " +
+                        (identification
+                          ? "Adding zero keeps the number the same."
+                          : q.explanation)
+                      : message}
+                  </div>
+                  {hint && !s.solved && (
+                    <div className="feedback">
+                      {identification ? "The number stays the same." : q.hint}
+                    </div>
+                  )}
+                  <div className="actions">
+                    <button
+                      type="button"
+                      onClick={() => showHint(!hint)}
+                      disabled={s.solved}
+                      aria-expanded={hint}
+                    >
+                      <Icon name="bulb" />
+                      {hint ? "Hide hint" : "Get a hint"}
+                    </button>
+                    {(!identification || s.solved) && (
+                      <button className="primary">
+                        <Icon name="check" />
+                        {s.solved
+                          ? s.step === 4
+                            ? "Finish round"
+                            : "Next problem"
+                          : "Check answer"}
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </section>
+              <aside className="rail">
+                <section className="card">
+                  <div className="sidehead">
+                    <span className="iconbox">
+                      <Icon name="flag" />
+                    </span>
+                    <h3>This round</h3>
+                  </div>
+                  <div className="track" aria-hidden="true">
+                    {mixed.map((_, i) => (
+                      <i key={i} className={i < completed ? "on" : ""} />
+                    ))}
+                  </div>
+                  <div className="sessionfoot">
+                    <span>{completed} of 5 solved</span>
+                    <strong>{completed * 20}%</strong>
+                  </div>
+                </section>
+                <section className="card note">
+                  <div className="sidehead">
+                    <span className="iconbox">
+                      <Icon name="book" />
+                    </span>
+                    <h3>Strategy note</h3>
+                  </div>
+                  <p>{guides[topic].tip}</p>
+                  <div className="sample">{guides[topic].example}</div>
+                </section>
+              </aside>
+            </div>
+          ))}
+        {page === "guide" && (
+          <section className="grid">
+            {topics.map((t) => (
+              <article key={t} className="card">
+                <span className="pill">{t} property</span>
+                <h2>{guides[t].title}</h2>
+                <p>{guides[t].tip}</p>
+                <div className="sample">{guides[t].example}</div>
+                <button onClick={() => start(t)}>Start practice round</button>
+              </article>
+            ))}
+          </section>
+        )}
+        {page === "progress" && (
+          <section className="card progress">
+            <div className="sidehead">
+              <span className="iconbox">
+                <Icon name="flag" />
+              </span>
+              <h3>Practice so far</h3>
+            </div>
+            <p className="stats">{total} solved</p>
+            {topics.map((t) => (
+              <div className="progressrow" key={t}>
+                <span>{t} property</span>
+                <strong>{s.counts[t]}</strong>
+              </div>
+            ))}
+            <button className="primary" onClick={() => start("Mixed")}>
+              Start a mixed round
+            </button>
+          </section>
+        )}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
