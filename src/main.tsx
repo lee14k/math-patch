@@ -7,6 +7,7 @@ const key = "math-patch-v1";
 type Mode = Topic | "Mixed";
 type Session = {
   mode: Mode;
+  tensPractice?: boolean;
   round: number;
   step: number;
   solved: boolean;
@@ -15,6 +16,7 @@ type Session = {
 };
 const initial: Session = {
   mode: "Mixed",
+  tensPractice: true,
   round: 0,
   step: 0,
   solved: false,
@@ -77,7 +79,13 @@ function Icon({ name }: { name: "bulb" | "check" | "book" | "flag" }) {
     </svg>
   );
 }
-function ArrayModel({ parts }: { parts: [number, number, number] }) {
+function ArrayModel({
+  parts,
+  unit = 1,
+}: {
+  parts: [number, number, number];
+  unit?: 1 | 10;
+}) {
   const [width, first, second] = parts;
   return (
     <div
@@ -89,7 +97,7 @@ function ArrayModel({ parts }: { parts: [number, number, number] }) {
         second +
         " gold rows, each with " +
         width +
-        " dots"
+        (unit === 10 ? " rods worth ten each" : " dots")
       }
     >
       <div className="array">
@@ -100,12 +108,12 @@ function ArrayModel({ parts }: { parts: [number, number, number] }) {
               style={{ "--n": width } as React.CSSProperties}
             >
               {Array.from({ length: rows * width }, (_, j) => (
-                <i className="dot" key={j} />
+                <i className={unit === 10 ? "dot ten-rod" : "dot"} key={j} />
               ))}
             </div>
             <span className="bracket" />
             <span className="label">
-              {width} × {i === 0 ? first : "?"}
+              {width * unit} × {i === 0 ? first : "?"}
             </span>
           </div>
         ))}
@@ -135,7 +143,7 @@ function App() {
     }
   }, [s]);
   const topic = s.mode === "Mixed" ? mixed[s.step % 5] : s.mode;
-  const q = problem(topic, s.round, s.step);
+  const q = problem(topic, s.round, s.step, s.tensPractice === true);
   const blanks = q.lines
     .flat()
     .filter((item): item is Blank => typeof item !== "string");
@@ -151,6 +159,7 @@ function App() {
     set({
       ...s,
       round: s.round + 1,
+      tensPractice: true,
       mode,
       step: 0,
       solved: false,
@@ -161,7 +170,13 @@ function App() {
     window.scrollTo(0, 0);
   }
   function next() {
-    set({ ...s, step: s.step + 1, solved: false, answers: [] });
+    set({
+      ...s,
+      tensPractice: true,
+      step: s.step + 1,
+      solved: false,
+      answers: [],
+    });
     clear();
   }
   function credit() {
@@ -276,7 +291,7 @@ function App() {
                     : q.intro}
                 </p>
                 {q.array ? (
-                  <ArrayModel parts={q.array} />
+                  <ArrayModel parts={q.array} unit={q.arrayUnit} />
                 ) : (
                   <div className="model bigmath">
                     {identification ? "8 + 0 = 8" : q.model}

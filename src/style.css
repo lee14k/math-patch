@@ -241,7 +241,7 @@ h3 {
   border: 1px solid #447657;
 }
 .part:nth-child(2) .dot {
-  background: #e3ad71;
+  background-color: #e3ad71;
   border-color: #bc8953;
 }
 .bracket {
@@ -578,4 +578,16 @@ button:hover {
 .actions button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Each rod has ten cells, so hundreds of ones still fit on a small screen. */
+.part .ten-rod {
+  width: 10px;
+  height: 31px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    #fff9 2px 3px
+  );
 }

@@ -37,17 +37,28 @@ export type Problem = {
   intro: string;
   model: string;
   array?: [number, number, number];
+  arrayUnit?: 10;
   lines: (string | Blank)[][];
   hint: string;
   explanation: string;
 };
 const blank = (label: string, answer: number): Blank => ({ label, answer });
-export function problem(topic: Topic, round: number, step: number): Problem {
+export function problem(
+  topic: Topic,
+  round: number,
+  step: number,
+  includeTens = true,
+): Problem {
+  // Alternate slots so every property gets tens in mixed and focused rounds.
+  const tens =
+    includeTens &&
+    (round % 2 === 0 ? step === 1 || step === 4 : step === 2 || step === 3);
   const seed = round * 5 + step;
-  const a = [9, 6, 8, 4, 7, 5, 3, 8, 6, 7, 4][seed % 11];
+  const digit = [9, 6, 8, 4, 7, 5, 3, 8, 6, 7, 4][seed % 11];
+  const a = tens ? (1 + (seed % 9)) * 10 : digit;
   const b = 2 + (seed % 3),
     c = 2 + ((seed * 3) % 5);
-  const add = step % 2 === 1;
+  const add = !tens && step % 2 === 1;
   const op = add ? "+" : "×";
   const calc = (x: number, y: number) => (add ? x + y : x * y);
   const result = calc(a, b);
@@ -56,9 +67,12 @@ export function problem(topic: Topic, round: number, step: number): Problem {
     return {
       topic,
       title: "Break apart " + a + " × " + (b + c),
-      intro: "Use the two parts of the array to fill in the blanks.",
+      intro: tens
+        ? "Each rod is worth 10. Use the two parts to fill in the blanks."
+        : "Use the two parts of the array to fill in the blanks.",
       model: "",
-      array: [a, b, c],
+      array: [tens ? a / 10 : a, b, c],
+      arrayUnit: tens ? 10 : undefined,
       lines: [
         [
           a + " × " + (b + c) + " = (" + a + " × " + b + ") + (" + a + " × ",
@@ -71,15 +85,16 @@ export function problem(topic: Topic, round: number, step: number): Problem {
           " + ",
           blank("Second product", a * c),
           " = ",
-          blank("Total number of dots", total),
+          blank(tens ? "Value of all the rods" : "Total number of dots", total),
         ],
       ],
-      hint:
-        "Count the gold rows for the first blank. Each row has " +
-        a +
-        " dots. Count by " +
-        a +
-        "s to find each part.",
+      hint: tens
+        ? `Count the gold rows. Each row has ${a / 10} tens. Count the tens in each part, then add their values.`
+        : "Count the gold rows for the first blank. Each row has " +
+          a +
+          " dots. Count by " +
+          a +
+          "s to find each part.",
       explanation:
         a * b +
         " + " +
@@ -105,18 +120,19 @@ export function problem(topic: Topic, round: number, step: number): Problem {
           blank("Total", result),
         ],
       ],
-      hint:
-        "Start with " +
-        b +
-        ", then use " +
-        a +
-        ". The operation stays the same.",
+      hint: tens
+        ? `Swap the factors. Think of ${a} as ${a / 10} tens. How many tens are in ${b} groups?`
+        : "Start with " +
+          b +
+          ", then use " +
+          a +
+          ". The operation stays the same.",
       explanation: "Both orders give " + result + ".",
     };
   if (topic === "Associative") {
     const x = 2 + (seed % 3),
       y = 2,
-      z = 3,
+      z = tens ? 10 : 3,
       total = calc(calc(x, y), z);
     return {
       topic,
@@ -153,7 +169,9 @@ export function problem(topic: Topic, round: number, step: number): Problem {
           blank("Total", total),
         ],
       ],
-      hint: "Work out " + y + " " + op + " " + z + " first.",
+      hint: tens
+        ? `Group ${y} × 10 first. Then multiply that many tens by ${x}.`
+        : "Work out " + y + " " + op + " " + z + " first.",
       explanation: "Either grouping gives " + total + ".",
     };
   }
