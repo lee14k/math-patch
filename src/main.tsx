@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { guides, problem, topics, type Blank, type Topic } from "./problems";
+import {
+  guides,
+  problem,
+  twoDigitProblem,
+  topics,
+  type Blank,
+  type Topic,
+} from "./problems";
 import "./style.css";
 
 const key = "math-patch-v1";
-type Mode = Topic | "Mixed";
+type Mode = Topic | "Mixed" | "Two-digit";
 type Session = {
   mode: Mode;
   tensPractice?: boolean;
@@ -30,7 +37,7 @@ function restore(): Session {
     const s = JSON.parse(localStorage.getItem(key) || "null");
     if (
       s &&
-      [...topics, "Mixed"].includes(s.mode) &&
+      [...topics, "Mixed", "Two-digit"].includes(s.mode) &&
       natural(s.round) &&
       natural(s.step) &&
       s.step <= 5 &&
@@ -142,8 +149,16 @@ function App() {
       setStorageIssue(true);
     }
   }, [s]);
-  const topic = s.mode === "Mixed" ? mixed[s.step % 5] : s.mode;
-  const q = problem(topic, s.round, s.step, s.tensPractice === true);
+  const q =
+    s.mode === "Two-digit"
+      ? twoDigitProblem(s.round, s.step)
+      : problem(
+          s.mode === "Mixed" ? mixed[s.step % 5] : s.mode,
+          s.round,
+          s.step,
+          s.tensPractice === true,
+        );
+  const topic = q.topic;
   const blanks = q.lines
     .flat()
     .filter((item): item is Blank => typeof item !== "string");
@@ -210,7 +225,8 @@ function App() {
     document.getElementById("blank-" + index)?.focus();
   }
   const titles = {
-    practice: "Practice studio",
+    practice:
+      s.mode === "Two-digit" ? "Two-digit multiplication" : "Practice studio",
     guide: "Property guide",
     progress: "My progress",
   };
@@ -290,7 +306,24 @@ function App() {
                     ? "Choose the property that explains this equation."
                     : q.intro}
                 </p>
-                {q.array ? (
+                {q.area ? (
+                  <div
+                    className="model area-model"
+                    role="img"
+                    aria-label={`Rectangle with ${q.area.factor} rows and ${q.area.tens + q.area.ones} columns, split into ${q.area.tens} columns and ${q.area.ones} columns.`}
+                  >
+                    <span>{q.area.factor} rows</span>
+                    <div
+                      className="area-pieces"
+                      style={{
+                        gridTemplateColumns: `minmax(44px, ${q.area.tens}fr) minmax(44px, ${q.area.ones}fr)`,
+                      }}
+                    >
+                      <span>{q.area.tens}</span>
+                      <span>{q.area.ones}</span>
+                    </div>
+                  </div>
+                ) : q.array ? (
                   <ArrayModel parts={q.array} unit={q.arrayUnit} />
                 ) : (
                   <div className="model bigmath">
@@ -420,6 +453,21 @@ function App() {
               </aside>
             </div>
           ))}
+        {(page === "guide" ||
+          (page === "practice" && s.mode !== "Two-digit")) && (
+          <section className="card two-digit-section">
+            <div>
+              <h3>Two-digit multiplication</h3>
+              <p className="sub">
+                Use the distributive property to split bigger numbers into tens
+                and ones.
+              </p>
+            </div>
+            <button onClick={() => start("Two-digit")}>
+              Start two-digit round
+            </button>
+          </section>
+        )}
         {page === "guide" && (
           <section className="grid">
             {topics.map((t) => (

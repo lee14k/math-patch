@@ -591,3 +591,33 @@ button:hover {
     #fff9 2px 3px
   );
 }
+.two-digit-section {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  margin-top: 20px;
+}
+.two-digit-section p {
+  margin-top: 5px;
+}
+.area-model {
+  gap: 12px;
+  font-weight: 700;
+}
+.area-pieces {
+  display: grid;
+  width: min(75%, 340px);
+  min-width: 0;
+}
+.area-pieces span {
+  background: #d3e6d4;
+  border: 1px solid #85a38b;
+  padding: 24px 0;
+  text-align: center;
+}
+.area-pieces span + span {
+  background: #f5deba;
+  border-color: #c2955d;
+}

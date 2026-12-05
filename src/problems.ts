@@ -38,6 +38,7 @@ export type Problem = {
   model: string;
   array?: [number, number, number];
   arrayUnit?: 10;
+  area?: { factor: number; tens: number; ones: number };
   lines: (string | Blank)[][];
   hint: string;
   explanation: string;
@@ -189,5 +190,38 @@ export function problem(
     explanation: add
       ? "Adding zero keeps " + a + " the same."
       : "One group of " + a + " has " + a + ".",
+  };
+}
+
+export function twoDigitProblem(round: number, step: number): Problem {
+  // Begin with a teen number, then build to multiplying two teen numbers.
+  const factor = step === 4 ? 11 + (round % 5) : 2 + ((round + step) % 7);
+  const tens = (step === 4 ? 1 : step + 1) * 10;
+  const ones = step === 4 ? 2 + (round % 2) : 1 + ((round + 2 * step) % 9);
+  const whole = tens + ones;
+  const tensProduct = factor * tens;
+  const onesProduct = factor * ones;
+  return {
+    topic: "Distributive",
+    title: `Break apart ${factor} × ${whole}`,
+    intro: `Split ${whole} into tens and ones. Multiply each part by ${factor}, then add.`,
+    model: "",
+    area: { factor, tens, ones },
+    lines: [
+      [
+        `${whole} = `,
+        blank("Value of the tens", tens),
+        " + ",
+        blank("Value of the ones", ones),
+      ],
+      [`${factor} × ${tens} = `, blank("Product with the tens", tensProduct)],
+      [`${factor} × ${ones} = `, blank("Product with the ones", onesProduct)],
+      [
+        `(${factor} × ${tens}) + (${factor} × ${ones}) = `,
+        blank("Sum of both products", tensProduct + onesProduct),
+      ],
+    ],
+    hint: `Think of ${whole} as ${tens / 10} ${tens === 10 ? "ten" : "tens"} and ${ones} ${ones === 1 ? "one" : "ones"}. Find the value of ${factor} groups of each part.`,
+    explanation: `(${factor} × ${tens}) + (${factor} × ${ones}) = ${tensProduct} + ${onesProduct} = ${factor * whole}.`,
   };
 }
