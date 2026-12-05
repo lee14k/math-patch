@@ -193,11 +193,16 @@ export function problem(
   };
 }
 
-export function twoDigitProblem(round: number, step: number): Problem {
+export function twoDigitProblem(
+  round: number,
+  step: number,
+  firstPart?: number,
+): Problem {
   // Begin with a teen number, then build to multiplying two teen numbers.
   const factor = step === 4 ? 11 + (round % 5) : 2 + ((round + step) % 7);
   const tens = (step === 4 ? 1 : step + 1) * 10;
   const ones = step === 4 ? 2 + (round % 2) : 1 + ((round + 2 * step) % 9);
+  const split = firstPart === ones ? [ones, tens] : [tens, ones];
   const whole = tens + ones;
   const tensProduct = factor * tens;
   const onesProduct = factor * ones;
@@ -210,9 +215,9 @@ export function twoDigitProblem(round: number, step: number): Problem {
     lines: [
       [
         `${whole} = `,
-        blank("Value of the tens", tens),
+        blank("First part of the split", split[0]),
         " + ",
-        blank("Value of the ones", ones),
+        blank("Second part of the split", split[1]),
       ],
       [`${factor} × ${tens} = `, blank("Product with the tens", tensProduct)],
       [`${factor} × ${ones} = `, blank("Product with the ones", onesProduct)],

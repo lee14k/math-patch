@@ -151,7 +151,7 @@ function App() {
   }, [s]);
   const q =
     s.mode === "Two-digit"
-      ? twoDigitProblem(s.round, s.step)
+      ? twoDigitProblem(s.round, s.step, Number(s.answers[0]))
       : problem(
           s.mode === "Mixed" ? mixed[s.step % 5] : s.mode,
           s.round,
