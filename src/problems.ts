@@ -48,12 +48,13 @@ export function problem(
   topic: Topic,
   round: number,
   step: number,
-  includeTens = true,
+  tensPolicy: "mixed" | "only" | "none" = "mixed",
 ): Problem {
   // Alternate slots so every property gets tens in mixed and focused rounds.
   const tens =
-    includeTens &&
-    (round % 2 === 0 ? step === 1 || step === 4 : step === 2 || step === 3);
+    tensPolicy === "only" ||
+    (tensPolicy === "mixed" &&
+      (round % 2 === 0 ? step === 1 || step === 4 : step === 2 || step === 3));
   const seed = round * 5 + step;
   const digit = [9, 6, 8, 4, 7, 5, 3, 8, 6, 7, 4][seed % 11];
   const a = tens ? (1 + (seed % 9)) * 10 : digit;

@@ -11,7 +11,22 @@ import {
 import "./style.css";
 
 const key = "math-patch-v1";
-type Mode = Topic | "Mixed" | "Two-digit";
+const focusedRounds = {
+  Tens: {
+    title: "Multiplication by tens",
+    description: "Use rods worth ten to break apart facts like 30 × 6.",
+    button: "Start tens round",
+  },
+  "Two-digit": {
+    title: "Two-digit multiplication",
+    description:
+      "Use the distributive property to split bigger numbers into tens and ones.",
+    button: "Start two-digit round",
+  },
+} as const;
+type FocusedMode = keyof typeof focusedRounds;
+const focusedModes = Object.keys(focusedRounds) as FocusedMode[];
+type Mode = Topic | "Mixed" | FocusedMode;
 type Session = {
   mode: Mode;
   tensPractice?: boolean;
@@ -37,7 +52,7 @@ function restore(): Session {
     const s = JSON.parse(localStorage.getItem(key) || "null");
     if (
       s &&
-      [...topics, "Mixed", "Two-digit"].includes(s.mode) &&
+      [...topics, "Mixed", ...focusedModes].includes(s.mode) &&
       natural(s.round) &&
       natural(s.step) &&
       s.step <= 5 &&
@@ -152,12 +167,14 @@ function App() {
   const q =
     s.mode === "Two-digit"
       ? twoDigitProblem(s.round, s.step, Number(s.answers[0]))
-      : problem(
-          s.mode === "Mixed" ? mixed[s.step % 5] : s.mode,
-          s.round,
-          s.step,
-          s.tensPractice === true,
-        );
+      : s.mode === "Tens"
+        ? problem("Distributive", s.round, s.step, "only")
+        : problem(
+            s.mode === "Mixed" ? mixed[s.step % 5] : s.mode,
+            s.round,
+            s.step,
+            s.tensPractice ? "mixed" : "none",
+          );
   const topic = q.topic;
   const blanks = q.lines
     .flat()
@@ -226,7 +243,9 @@ function App() {
   }
   const titles = {
     practice:
-      s.mode === "Two-digit" ? "Two-digit multiplication" : "Practice studio",
+      s.mode === "Two-digit" || s.mode === "Tens"
+        ? focusedRounds[s.mode].title
+        : "Practice studio",
     guide: "Property guide",
     progress: "My progress",
   };
@@ -453,21 +472,20 @@ function App() {
               </aside>
             </div>
           ))}
-        {(page === "guide" ||
-          (page === "practice" && s.mode !== "Two-digit")) && (
-          <section className="card two-digit-section">
-            <div>
-              <h3>Two-digit multiplication</h3>
-              <p className="sub">
-                Use the distributive property to split bigger numbers into tens
-                and ones.
-              </p>
-            </div>
-            <button onClick={() => start("Two-digit")}>
-              Start two-digit round
-            </button>
-          </section>
-        )}
+        {focusedModes.map((mode) => {
+          if (page !== "guide" && (page !== "practice" || s.mode === mode))
+            return null;
+          const round = focusedRounds[mode];
+          return (
+            <section className="card focused-section" key={mode}>
+              <div>
+                <h3>{round.title}</h3>
+                <p className="sub">{round.description}</p>
+              </div>
+              <button onClick={() => start(mode)}>{round.button}</button>
+            </section>
+          );
+        })}
         {page === "guide" && (
           <section className="grid">
             {topics.map((t) => (
