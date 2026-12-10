@@ -27,6 +27,55 @@ const focusedRounds = {
 type FocusedMode = keyof typeof focusedRounds;
 const focusedModes = Object.keys(focusedRounds) as FocusedMode[];
 type Mode = Topic | "Mixed" | FocusedMode;
+const roundCards = [
+  {
+    mode: "Distributive",
+    title: "Distributive property",
+    detail: "Break a factor into smaller parts.",
+    example: "4 × (5 + 2)",
+    tone: "sage",
+  },
+  {
+    mode: "Commutative",
+    title: "Commutative property",
+    detail: "Swap the numbers in a fact.",
+    example: "3 × 4 = 4 × 3",
+    tone: "blue",
+  },
+  {
+    mode: "Associative",
+    title: "Associative property",
+    detail: "Try grouping a different pair first.",
+    example: "(2 + 3) + 4",
+    tone: "lilac",
+  },
+  {
+    mode: "Identity",
+    title: "Identity property",
+    detail: "Add zero or multiply by one.",
+    example: "6 × 1 = 6",
+    tone: "peach",
+  },
+  {
+    mode: "Tens",
+    title: focusedRounds.Tens.title,
+    detail: "Count groups of ten with rods.",
+    example: "30 × 6",
+    tone: "gold",
+  },
+  {
+    mode: "Two-digit",
+    title: focusedRounds["Two-digit"].title,
+    detail: "Split a number into tens and ones.",
+    example: "4 × (20 + 3)",
+    tone: "aqua",
+  },
+] as const;
+function roundName(mode: Mode) {
+  return (
+    roundCards.find((card) => card.mode === mode)?.title ?? "Mixed practice"
+  );
+}
 type Session = {
   mode: Mode;
   tensPractice?: boolean;
@@ -74,10 +123,12 @@ const mixed: Topic[] = [
   "Associative",
   "Identity",
 ];
-type Page = "practice" | "guide" | "progress";
+type Page = "home" | "practice" | "guide" | "progress";
 function pageFromHash(): Page {
   const hash = location.hash.slice(1);
-  return hash === "guide" || hash === "progress" ? hash : "practice";
+  return hash === "practice" || hash === "guide" || hash === "progress"
+    ? hash
+    : "home";
 }
 function Icon({ name }: { name: "bulb" | "check" | "book" | "flag" }) {
   const paths = {
@@ -241,11 +292,12 @@ function App() {
     );
     document.getElementById("blank-" + index)?.focus();
   }
+  const canResume =
+    s.step < 5 &&
+    (s.round > 0 || s.step > 0 || s.solved || s.answers.some(Boolean));
   const titles = {
-    practice:
-      s.mode === "Two-digit" || s.mode === "Tens"
-        ? focusedRounds[s.mode].title
-        : "Practice studio",
+    home: "Choose your practice",
+    practice: roundName(s.mode),
     guide: "Property guide",
     progress: "My progress",
   };
@@ -254,7 +306,7 @@ function App() {
     <>
       <header>
         <div className="top">
-          <a className="brand" href="#practice">
+          <a className="brand" href="#home">
             <span className="mark" aria-hidden="true">
               <i />
               <i />
@@ -264,13 +316,13 @@ function App() {
             Math Patch
           </a>
           <nav aria-label="Main navigation">
-            {(["practice", "guide", "progress"] as Page[]).map((p, i) => (
+            {(["home", "guide", "progress"] as Page[]).map((p, i) => (
               <a
                 key={p}
                 href={"#" + p}
                 aria-current={page === p ? "page" : undefined}
               >
-                {["Practice", "Property guide", "My progress"][i]}
+                {["Home", "Property guide", "My progress"][i]}
               </a>
             ))}
           </nav>
@@ -286,12 +338,26 @@ function App() {
             </div>
             <h1>{titles[page]}</h1>
             <p>
-              {page === "practice"
-                ? "Explore math properties, one problem at a time."
-                : page === "guide"
-                  ? "Pick a property to read about and practice."
-                  : "See the problems you’ve solved on this device."}
+              {page === "home"
+                ? "Pick a skill or try a mix of properties. Each round has five problems."
+                : page === "practice"
+                  ? "Explore math properties, one problem at a time."
+                  : page === "guide"
+                    ? "Pick a property to read about and practice."
+                    : "See the problems you’ve solved on this device."}
             </p>
+            {page === "home" && (
+              <div className="home-actions">
+                <button className="primary" onClick={() => start("Mixed")}>
+                  Start mixed practice
+                </button>
+                {canResume && (
+                  <a className="btn" href="#practice">
+                    Resume {roundName(s.mode).toLowerCase()}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
           <img src="/blocks.svg" alt="" className="art" />
         </section>
@@ -299,6 +365,30 @@ function App() {
           <p role="status">
             Progress can only be kept while this page is open.
           </p>
+        )}
+        {page === "home" && (
+          <section aria-labelledby="rounds-heading" className="round-picker">
+            <h2 id="rounds-heading">Practice by skill</h2>
+            <div className="round-grid">
+              {roundCards.map((card) => (
+                <button
+                  type="button"
+                  key={card.mode}
+                  className={`round-card ${card.tone}`}
+                  onClick={() => start(card.mode)}
+                  aria-label={`Start ${card.title.toLowerCase()} round`}
+                >
+                  <span className="round-example" aria-hidden="true">
+                    {card.example}
+                  </span>
+                  <span className="round-copy">
+                    <strong>{card.title}</strong>
+                    <span>{card.detail}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
         {page === "practice" &&
           (s.step === 5 ? (
@@ -472,9 +562,13 @@ function App() {
               </aside>
             </div>
           ))}
+        {page === "practice" && (
+          <a className="round-return" href="#home">
+            Choose another round
+          </a>
+        )}
         {focusedModes.map((mode) => {
-          if (page !== "guide" && (page !== "practice" || s.mode === mode))
-            return null;
+          if (page !== "guide") return null;
           const round = focusedRounds[mode];
           return (
             <section className="card focused-section" key={mode}>

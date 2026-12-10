@@ -621,3 +621,122 @@ button:hover {
   background: #f5deba;
   border-color: #c2955d;
 }
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.home-actions a,
+.round-return {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.round-return {
+  margin-top: 12px;
+  min-height: 44px;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.round-picker h2 {
+  font-size: 25px;
+  margin: 24px 0 14px;
+}
+.round-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.round-card {
+  --swatch: #e6f0df;
+  --print: #466849;
+  padding: 0;
+  text-align: left;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  box-shadow: 0 2px 0 #263d3210;
+}
+.round-card:hover {
+  filter: none;
+  border-color: var(--print);
+}
+.round-card.blue {
+  --swatch: #e1edf4;
+  --print: #446b80;
+}
+.round-card.lilac {
+  --swatch: #eee7f3;
+  --print: #70577e;
+}
+.round-card.peach {
+  --swatch: #f5e7dc;
+  --print: #805c42;
+}
+.round-card.gold {
+  --swatch: #f5edd7;
+  --print: #7a642e;
+}
+.round-card.aqua {
+  --swatch: #dff0e9;
+  --print: #376c61;
+}
+.round-example {
+  width: 100%;
+  padding: 14px 20px;
+  background-color: var(--swatch);
+  background-image: radial-gradient(#64796826 0.8px, transparent 0.9px);
+  background-size: 9px 9px;
+  font-size: 25px;
+  font-weight: 730;
+  letter-spacing: -0.6px;
+  color: var(--print);
+}
+.round-copy {
+  display: grid;
+  gap: 4px;
+  padding: 15px 20px 18px;
+}
+.round-copy strong {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.round-copy > span {
+  font-weight: 450;
+  color: var(--muted);
+  line-height: 1.45;
+}
+@media (max-width: 850px) {
+  .round-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 500px) {
+  .round-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .round-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .round-example {
+    display: grid;
+    place-items: center;
+    width: 32%;
+    flex: none;
+    font-size: clamp(15px, 3.8vw, 19px);
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .round-copy {
+    padding: 13px;
+  }
+  .round-copy strong {
+    font-size: 17px;
+  }
+}
