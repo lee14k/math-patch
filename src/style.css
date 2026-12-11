@@ -762,3 +762,60 @@ button:hover {
   background: var(--mint);
   font-size: 0.85em;
 }
+
+.flash-link {
+  text-decoration: none;
+  border: 1px solid var(--edge);
+  background: white;
+  font-size: 15px;
+}
+.flash-workspace {
+  max-width: 680px;
+  margin: 22px auto 0;
+}
+.flash-workspace h2 {
+  margin: 4px 0 8px;
+}
+.table-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.table-picker button {
+  padding: 10px 0;
+  min-height: 54px;
+  font-size: 21px;
+  background: #f4f8f0;
+}
+.flash-count {
+  margin: 16px 0 8px;
+  color: var(--muted);
+}
+.flash-face {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  min-height: 190px;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #edf4ec;
+  padding: 16px 8px;
+}
+.flash-face strong {
+  font-size: clamp(30px, 6vw, 54px);
+  letter-spacing: -1px;
+}
+.flash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.flash-summary {
+  text-align: center;
+  padding: 24px 0 10px;
+}

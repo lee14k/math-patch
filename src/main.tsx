@@ -8,6 +8,7 @@ import {
   type Blank,
   type Topic,
 } from "./problems";
+import Flashcards from "./Flashcards";
 import "./style.css";
 
 const key = "math-patch-v1";
@@ -123,10 +124,13 @@ const mixed: Topic[] = [
   "Associative",
   "Identity",
 ];
-type Page = "home" | "practice" | "guide" | "progress";
+type Page = "home" | "practice" | "guide" | "progress" | "flashcards";
 function pageFromHash(): Page {
   const hash = location.hash.slice(1);
-  return hash === "practice" || hash === "guide" || hash === "progress"
+  return hash === "flashcards" ||
+    hash === "practice" ||
+    hash === "guide" ||
+    hash === "progress"
     ? hash
     : "home";
 }
@@ -299,6 +303,7 @@ function App() {
     (s.round > 0 || s.step > 0 || s.solved || s.answers.some(Boolean));
   const titles = {
     home: "Choose your practice",
+    flashcards: "Times tables flashcards",
     practice: roundName(s.mode),
     guide: "Property guide",
     progress: "My progress",
@@ -341,12 +346,14 @@ function App() {
             <h1>{titles[page]}</h1>
             <p>
               {page === "home"
-                ? "Pick a skill or try a mix of properties. Each round has five problems."
+                ? "Pick a skill, practice your times tables, or try a mix of properties."
                 : page === "practice"
                   ? "Explore math properties, one problem at a time."
                   : page === "guide"
                     ? "Pick a property to read about and practice."
-                    : "See the problems you’ve solved on this device."}
+                    : page === "flashcards"
+                      ? "Say the answer, then check it. Save tricky facts for another try."
+                      : "See the problems you’ve solved on this device."}
             </p>
             {page === "home" && (
               <div className="home-actions">
@@ -389,9 +396,19 @@ function App() {
                   </span>
                 </button>
               ))}
+              <a className="round-card blue flash-link" href="#flashcards">
+                <span className="round-example" aria-hidden="true">
+                  7 × 8 = ?
+                </span>
+                <span className="round-copy">
+                  <strong>Times tables flashcards</strong>
+                  <span>Pick a table and test your memory.</span>
+                </span>
+              </a>
             </div>
           </section>
         )}
+        {page === "flashcards" && <Flashcards />}
         {page === "practice" &&
           (s.step === 5 ? (
             <section className="card summary">
