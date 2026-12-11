@@ -31,6 +31,7 @@ export const guides: Record<
   },
 };
 export type Blank = { label: string; answer: number };
+type PreviousAnswer = { fromBlank: number };
 export type Problem = {
   topic: Topic;
   title: string;
@@ -39,7 +40,8 @@ export type Problem = {
   array?: [number, number, number];
   arrayUnit?: 10;
   area?: { factor: number; tens: number; ones: number };
-  lines: (string | Blank)[][];
+  lines: (string | Blank | PreviousAnswer)[][];
+  stepLabels?: string[];
   hint: string;
   explanation: string;
 };
@@ -140,41 +142,26 @@ export function problem(
       topic,
       title: "Regroup the numbers",
       intro:
-        "Keep the numbers in order. Work out the pair in parentheses first.",
-      model:
-        "(" +
-        x +
-        " " +
-        op +
-        " " +
-        y +
-        ") " +
-        op +
-        " " +
-        z +
-        " = " +
-        x +
-        " " +
-        op +
-        " (" +
-        y +
-        " " +
-        op +
-        " " +
-        z +
-        ")",
+        "The numbers stay in order. Move the parentheses to group the last two numbers together.",
+      model: `(${x} ${op} ${y}) ${op} ${z} = ${x} ${op} (${y} ${op} ${z})`,
+      stepLabels: [
+        `Step 1. ${add ? "Add" : "Multiply"} the two numbers inside the new parentheses.`,
+        `Step 2. ${add ? "Add" : "Multiply"} ${x} ${add ? "to" : "by"} your answer from step 1.`,
+      ],
       lines: [
         [
-          x + " " + op + " ",
-          blank("Value of the new pair", calc(y, z)),
+          `${y} ${op} ${z} = `,
+          blank(`Step 1 answer for ${y} ${op} ${z}`, calc(y, z)),
+        ],
+        [
+          `${x} ${op} `,
+          { fromBlank: 0 },
           " = ",
-          blank("Total", total),
+          blank("Step 2 final answer", total),
         ],
       ],
-      hint: tens
-        ? `Group ${y} × 10 first. Then multiply that many tens by ${x}.`
-        : "Work out " + y + " " + op + " " + z + " first.",
-      explanation: "Either grouping gives " + total + ".",
+      hint: `Start with ${y} ${op} ${z}. Your answer takes the place of (${y} ${op} ${z}) in step 2.`,
+      explanation: `The pair makes ${calc(y, z)}, so ${x} ${op} ${calc(y, z)} = ${total}. Both groupings give ${total}.`,
     };
   }
   return {

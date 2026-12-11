@@ -229,7 +229,9 @@ function App() {
   const topic = q.topic;
   const blanks = q.lines
     .flat()
-    .filter((item): item is Blank => typeof item !== "string");
+    .filter(
+      (item): item is Blank => typeof item !== "string" && "answer" in item,
+    );
   const identification =
     s.mode === "Mixed" && s.step === 4 && s.round % 2 === 1;
   const completed = Math.min(5, s.step + Number(s.solved));
@@ -288,7 +290,7 @@ function App() {
     say(
       missing
         ? "Fill in this blank to keep going."
-        : "Try this blank again. " + q.hint,
+        : "Try this blank again. " + (q.stepLabels?.[index] ?? q.hint),
     );
     document.getElementById("blank-" + index)?.focus();
   }
@@ -436,7 +438,20 @@ function App() {
                   <ArrayModel parts={q.array} unit={q.arrayUnit} />
                 ) : (
                   <div className="model bigmath">
-                    {identification ? "8 + 0 = 8" : q.model}
+                    {q.stepLabels ? (
+                      <span className="regroup-model">
+                        {q.model.split(" = ").map((expression, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && <span>=</span>}
+                            <span>{expression}</span>
+                          </React.Fragment>
+                        ))}
+                      </span>
+                    ) : identification ? (
+                      "8 + 0 = 8"
+                    ) : (
+                      q.model
+                    )}
                   </div>
                 )}
                 <form onSubmit={check}>
@@ -459,39 +474,59 @@ function App() {
                     </div>
                   ) : (
                     <>
-                      <p className="question">Fill in the missing numbers</p>
+                      {!q.stepLabels && (
+                        <p className="question">Fill in the missing numbers</p>
+                      )}
                       {q.lines.map((line, i) => (
-                        <div className="eq" key={i}>
-                          {line.map((item, j) => {
-                            if (typeof item === "string")
-                              return <span key={j}>{item}</span>;
-                            const n = fieldIndex++;
-                            return (
-                              <input
-                                className="blank"
-                                key={j}
-                                id={"blank-" + n}
-                                aria-label={item.label}
-                                placeholder="?"
-                                inputMode="numeric"
-                                autoComplete="off"
-                                pattern="[0-9]*"
-                                maxLength={3}
-                                readOnly={s.solved}
-                                value={s.answers[n] || ""}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  if (!/^\d*$/.test(value)) return;
-                                  const answers = [...s.answers];
-                                  while (answers.length <= n) answers.push("");
-                                  answers[n] = value;
-                                  set({ ...s, answers });
-                                  say("");
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
+                        <React.Fragment key={i}>
+                          {q.stepLabels && (
+                            <label
+                              className="step-label"
+                              htmlFor={`blank-${i}`}
+                            >
+                              {q.stepLabels[i]}
+                            </label>
+                          )}
+                          <div className="eq">
+                            {line.map((item, j) => {
+                              if (typeof item === "string")
+                                return <span key={j}>{item}</span>;
+                              if ("fromBlank" in item)
+                                return (
+                                  <span key={j} className="carried-answer">
+                                    {s.answers[item.fromBlank] ||
+                                      "step 1 answer"}
+                                  </span>
+                                );
+                              const n = fieldIndex++;
+                              return (
+                                <input
+                                  className="blank"
+                                  key={j}
+                                  id={"blank-" + n}
+                                  aria-label={item.label}
+                                  placeholder="?"
+                                  inputMode="numeric"
+                                  autoComplete="off"
+                                  pattern="[0-9]*"
+                                  maxLength={3}
+                                  readOnly={s.solved}
+                                  value={s.answers[n] || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    if (!/^\d*$/.test(value)) return;
+                                    const answers = [...s.answers];
+                                    while (answers.length <= n)
+                                      answers.push("");
+                                    answers[n] = value;
+                                    set({ ...s, answers });
+                                    say("");
+                                  }}
+                                />
+                              );
+                            })}
+                          </div>
+                        </React.Fragment>
                       ))}
                     </>
                   )}

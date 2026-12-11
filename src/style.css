@@ -740,3 +740,25 @@ button:hover {
     font-size: 17px;
   }
 }
+
+.regroup-model {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25em;
+}
+.regroup-model span {
+  white-space: nowrap;
+}
+.step-label {
+  display: block;
+  margin: 18px 0 8px;
+  font-weight: 650;
+}
+.carried-answer {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--mint);
+  font-size: 0.85em;
+}
