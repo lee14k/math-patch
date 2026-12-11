@@ -763,12 +763,6 @@ button:hover {
   font-size: 0.85em;
 }
 
-.flash-link {
-  text-decoration: none;
-  border: 1px solid var(--edge);
-  background: white;
-  font-size: 15px;
-}
 .flash-workspace {
   max-width: 680px;
   margin: 22px auto 0;
@@ -818,4 +812,33 @@ button:hover {
 .flash-summary {
   text-align: center;
   padding: 24px 0 10px;
+}
+
+.home-banner > div {
+  max-width: 70%;
+}
+.btn.primary {
+  background: var(--green);
+  color: white;
+}
+.blank[aria-invalid="true"] {
+  border: 2px dashed #926025;
+  background: #fff5e1;
+}
+.keep-deck {
+  margin-top: 14px;
+}
+@media (max-width: 700px) {
+  .home-banner > div {
+    max-width: 100%;
+  }
+  .home-banner h1,
+  .home-banner p {
+    max-width: 76%;
+  }
+  .home-banner .art {
+    top: 8px;
+    height: 84px;
+    width: 24%;
+  }
 }

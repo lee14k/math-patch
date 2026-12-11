@@ -202,6 +202,7 @@ function App() {
   const [page, setPage] = useState(pageFromHash);
   const [s, set] = useState(restore);
   const [message, say] = useState("");
+  const [invalidBlank, setInvalidBlank] = useState<number | null>(null);
   const [hint, showHint] = useState(false);
   const [storageIssue, setStorageIssue] = useState(false);
   useEffect(() => {
@@ -241,6 +242,7 @@ function App() {
   const completed = Math.min(5, s.step + Number(s.solved));
   const total = topics.reduce((n, t) => n + s.counts[t], 0);
   function clear() {
+    setInvalidBlank(null);
     say("");
     showHint(false);
   }
@@ -290,6 +292,7 @@ function App() {
       credit();
       return;
     }
+    setInvalidBlank(index);
     const missing = !s.answers[index]?.length;
     say(
       missing
@@ -337,7 +340,7 @@ function App() {
         </div>
       </header>
       <main>
-        <section className="banner">
+        <section className={page === "home" ? "banner home-banner" : "banner"}>
           <div>
             <div className="eyebrow">
               <span className="shortline" />
@@ -357,14 +360,22 @@ function App() {
             </p>
             {page === "home" && (
               <div className="home-actions">
-                <button className="primary" onClick={() => start("Mixed")}>
-                  Start mixed practice
-                </button>
                 {canResume && (
-                  <a className="btn" href="#practice">
-                    Resume {roundName(s.mode).toLowerCase()}
+                  <a className="btn primary" href="#practice">
+                    Resume {roundName(s.mode).toLowerCase()} · {s.step + 1} of 5
                   </a>
                 )}
+                {(!canResume || s.mode !== "Mixed") && (
+                  <button
+                    className={canResume ? "" : "primary"}
+                    onClick={() => start("Mixed")}
+                  >
+                    Start mixed practice
+                  </button>
+                )}
+                <a className="btn" href="#flashcards">
+                  Times tables flashcards
+                </a>
               </div>
             )}
           </div>
@@ -384,27 +395,26 @@ function App() {
                   type="button"
                   key={card.mode}
                   className={`round-card ${card.tone}`}
-                  onClick={() => start(card.mode)}
-                  aria-label={`Start ${card.title.toLowerCase()} round`}
+                  onClick={() =>
+                    canResume && s.mode === card.mode
+                      ? (location.hash = "practice")
+                      : start(card.mode)
+                  }
+                  aria-label={`${canResume && s.mode === card.mode ? "Resume" : "Start"} ${card.title.toLowerCase()} round`}
                 >
                   <span className="round-example" aria-hidden="true">
                     {card.example}
                   </span>
                   <span className="round-copy">
                     <strong>{card.title}</strong>
-                    <span>{card.detail}</span>
+                    <span>
+                      {canResume && s.mode === card.mode
+                        ? `Continue at problem ${s.step + 1} of 5`
+                        : card.detail}
+                    </span>
                   </span>
                 </button>
               ))}
-              <a className="round-card blue flash-link" href="#flashcards">
-                <span className="round-example" aria-hidden="true">
-                  7 × 8 = ?
-                </span>
-                <span className="round-copy">
-                  <strong>Times tables flashcards</strong>
-                  <span>Pick a table and test your memory.</span>
-                </span>
-              </a>
             </div>
           </section>
         )}
@@ -522,6 +532,12 @@ function App() {
                                   key={j}
                                   id={"blank-" + n}
                                   aria-label={item.label}
+                                  aria-invalid={invalidBlank === n || undefined}
+                                  aria-describedby={
+                                    invalidBlank === n
+                                      ? "answer-feedback"
+                                      : undefined
+                                  }
                                   placeholder="?"
                                   inputMode="numeric"
                                   autoComplete="off"
@@ -537,6 +553,7 @@ function App() {
                                       answers.push("");
                                     answers[n] = value;
                                     set({ ...s, answers });
+                                    setInvalidBlank(null);
                                     say("");
                                   }}
                                 />
@@ -547,7 +564,11 @@ function App() {
                       ))}
                     </>
                   )}
-                  <div className="feedback" aria-live="polite">
+                  <div
+                    id="answer-feedback"
+                    className="feedback"
+                    aria-live="polite"
+                  >
                     {s.solved
                       ? "That’s right! " +
                         (identification

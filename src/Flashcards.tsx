@@ -65,6 +65,11 @@ function restore(): Deck | null {
 
 export default function Flashcards() {
   const [deck, setDeck] = useState(restore);
+  const [choosingTable, setChoosingTable] = useState(false);
+  function startTable(table: Table) {
+    setDeck(makeDeck(table));
+    setChoosingTable(false);
+  }
   useEffect(() => {
     try {
       if (deck) localStorage.setItem(key, JSON.stringify(deck));
@@ -74,23 +79,32 @@ export default function Flashcards() {
     }
   }, [deck]);
 
-  if (!deck)
+  if (!deck || choosingTable)
     return (
       <section className="card flash-workspace">
         <h2>Choose a table</h2>
         <p className="sub">Each set has 12 shuffled cards.</p>
+        {deck && deck.index < deck.cards.length && (
+          <button className="keep-deck" onClick={() => setChoosingTable(false)}>
+            Continue{" "}
+            {deck.table === "mixed"
+              ? "mixed tables"
+              : `the ${deck.table} times table`}{" "}
+            · Card {deck.index + 1} of {deck.cards.length}
+          </button>
+        )}
         <div className="table-picker">
           {tables.map((n) => (
             <button
               key={n}
-              onClick={() => setDeck(makeDeck(n))}
+              onClick={() => startTable(n)}
               aria-label={`Practice the ${n} times table`}
             >
               {n}×
             </button>
           ))}
         </div>
-        <button className="primary" onClick={() => setDeck(makeDeck("mixed"))}>
+        <button className="primary" onClick={() => startTable("mixed")}>
           Mix all tables
         </button>
       </section>
@@ -116,7 +130,7 @@ export default function Flashcards() {
     <section className="card flash-workspace">
       <div className="meta">
         <span className="pill">{title}</span>
-        <button onClick={() => setDeck(null)}>Change table</button>
+        <button onClick={() => setChoosingTable(true)}>Change table</button>
       </div>
       {fact ? (
         <div aria-live="polite">
@@ -140,7 +154,7 @@ export default function Flashcards() {
           </div>
           {deck.revealed && (
             <div className="flash-actions">
-              <button onClick={() => advance(true)}>Practice again</button>
+              <button onClick={() => advance(true)}>Review later</button>
               <button className="primary" onClick={() => advance(false)}>
                 Got it
               </button>
